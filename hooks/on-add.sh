@@ -15,7 +15,13 @@ by_name() {
 log() { echo "$(date -Iseconds) $TT_INSTANCE $hash $*" >> "$TT_STORAGE/on-add.log"; }
 
 mkdir -p "$dir/files" "$dir/extras"
-curl -sf "$api/setLocation" -d "hashes=$id" --data-urlencode "location=$dir/files" || { log "setLocation failed"; exit 1; }
+# qbt can cancel a queued move when many torrents arrive at once, so check it took and retry.
+for try in 1 2 3 4 5 6; do
+  curl -sf "$api/setLocation" -d "hashes=$id" --data-urlencode "location=$dir/files"
+  sleep "$try"
+  [ "$(curl -sf "$api/info?hashes=$id" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["save_path"])')" = "$dir/files" ] && break
+  [ "$try" = 6 ] && { log "setLocation failed"; exit 1; }
+done
 # archive.org rewrites its own _meta files, so webseeds can never finish them. Skip them.
 skip=$(curl -sf "$api/files?hash=$id" | python3 -c 'import json,sys
 print("|".join(str(f["index"]) for f in json.load(sys.stdin) if "_meta." in f["name"]))')
