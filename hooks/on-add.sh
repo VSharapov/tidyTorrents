@@ -7,6 +7,11 @@ hash=$1; [ "$hash" = - ] && hash=$2
 id=$2
 api="http://localhost:$QBT_WEBUI_PORT/api/v2/torrents"
 dir="$TT_STORAGE/btih/$hash"
+# by-name/<torrent name>/<hash> -> btih/<hash>, so humans can find things. Needs metadata, hence after export.
+by_name() {
+  name=$(curl -sf "$api/info?hashes=$id" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["name"].replace("/", "_"))')
+  mkdir -p "$TT_STORAGE/by-name/$name" && ln -sfn "../../btih/$hash" "$TT_STORAGE/by-name/$name/$hash"
+}
 log() { echo "$(date -Iseconds) $TT_INSTANCE $hash $*" >> "$TT_STORAGE/on-add.log"; }
 
 mkdir -p "$dir/files" "$dir/extras"
@@ -20,7 +25,7 @@ log "filed"
 
 # Magnets have no metadata yet, so keep trying the export for a while.
 for _ in $(seq 60); do
-  curl -sf "$api/export?hash=$id" -o "$dir/.$hash.torrent.part" && mv "$dir/.$hash.torrent.part" "$dir/$hash.torrent" && { log "exported"; exit 0; }
+  curl -sf "$api/export?hash=$id" -o "$dir/.$hash.torrent.part" && mv "$dir/.$hash.torrent.part" "$dir/$hash.torrent" && { log "exported"; by_name; exit 0; }
   sleep 10
 done
 rm -f "$dir/.$hash.torrent.part"

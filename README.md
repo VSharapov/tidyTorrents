@@ -18,6 +18,9 @@ my-beloved-linux-iso-collection/
 │   │       └── nanolinux64-1.3_202109/hashes/coolHash69.sum
 │   └── fe5e0a71d4de0e4eab40bd5bd15a86051dc19d59
 │       └── ...
+├── by-name
+│   └── nanolinux64-1.3_202109
+│       └── 19f13ac2519b70a34b903bc237d552333741a9f8 -> ../../btih/19f13ac2519b70a34b903bc237d552333741a9f8
 └── unsorted-pre-hook/                                         # empty, unless the hook broke
 ```
 
